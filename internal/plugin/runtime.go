@@ -1415,29 +1415,32 @@ func (rt *Runtime) buildSysObject(vm *goja.Runtime) *goja.Object {
 		if opts == nil {
 			opts = map[string]any{}
 		}
-		var onLine goja.Callable
+		// A line callback switches the host fetch to streaming, where the body
+		// is consumed line by line; without it the whole body is returned.
+		var jsOnLine goja.Callable
 		if len(call.Arguments) > 2 {
-			onLine, _ = goja.AssertFunction(call.Arguments[2])
+			jsOnLine, _ = goja.AssertFunction(call.Arguments[2])
 		}
 		return rt.async(vm, rt.deps.Async, func(ctx context.Context) (any, error) {
-			return rt.deps.Sys.Fetch(ctx, url, opts, func(line string) error {
-				if onLine == nil {
-					return nil
+			var onLine func(string) error
+			if jsOnLine != nil {
+				onLine = func(line string) error {
+					matched := make(chan error, 1)
+					rt.post(func(vm *goja.Runtime) {
+						_, err := jsOnLine(goja.Undefined(), vm.ToValue(line))
+						matched <- err
+					})
+					select {
+					case err := <-matched:
+						return err
+					case <-ctx.Done():
+						return ctx.Err()
+					case <-rt.done:
+						return fmt.Errorf("plugin %q is stopped", rt.manifest.ID)
+					}
 				}
-				matched := make(chan error, 1)
-				rt.post(func(vm *goja.Runtime) {
-					_, err := onLine(goja.Undefined(), vm.ToValue(line))
-					matched <- err
-				})
-				select {
-				case err := <-matched:
-					return err
-				case <-ctx.Done():
-					return ctx.Err()
-				case <-rt.done:
-					return fmt.Errorf("plugin %q is stopped", rt.manifest.ID)
-				}
-			})
+			}
+			return rt.deps.Sys.Fetch(ctx, url, opts, onLine)
 		})
 	})
 	return obj

@@ -334,7 +334,7 @@ The legacy `window.CDXPluginPanels` registry is not used. New page panels are ES
 * `cdx.sys.random(n)` - returns `n` cryptographically random bytes as a hex string (1-64), for tokens and nonces
 * `cdx.sys.env(name)` - returns the value of an environment variable of the daemon process
 * `cdx.sys.exec(command, workdir, timeoutMS)` - returns a promise for `{ stdout, stderr, exit_code }`; await it
-* `cdx.sys.fetch(url, options, onLineCallback)` - returns a promise for the response; `onLineCallback` receives each streamed line on the plugin VM
+* `cdx.sys.fetch(url, options, onLineCallback)` - returns a promise for `{ status, ok, headers, body }`; without `onLineCallback` the whole body is in `body`, with it the body is streamed line by line to the callback on the plugin VM and `body` stays empty
 
 ### 4.13. Client Questions (`cdx.questions`)
 * `cdx.questions.ask(question)` -> promise for `{ choice, text, cancelled, reason }`.

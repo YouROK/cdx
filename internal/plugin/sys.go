@@ -142,7 +142,7 @@ func (s *SysAPI) Env(name string) string {
 	return os.Getenv(name)
 }
 
-// Fetch performs an HTTP request. If onLine is non-nil, the response body is read line by line (useful for SSE streaming).
+// Fetch performs an HTTP request. A non-nil onLine receives the body line by line and leaves the returned body empty; with nil the whole body is returned.
 func (s *SysAPI) Fetch(ctx context.Context, url string, opts map[string]any, onLine func(string) error) (map[string]any, error) {
 	method := "GET"
 	if m, ok := opts["method"].(string); ok && m != "" {
