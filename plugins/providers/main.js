@@ -1,6 +1,7 @@
 function setup(cdx) {
   var DEFAULT_CONTEXT_WINDOW = 128000;
   var DEFAULT_MAX_TOKENS = 4096;
+  var DEFAULT_TEMPERATURE = 0.2;
 
   function getProviders() {
     return cdx.storage.get("providers") || [];
@@ -641,7 +642,7 @@ function setup(cdx) {
       default: isDefault,
       context_window: positiveInt(body.context_window) || DEFAULT_CONTEXT_WINDOW,
       max_tokens: positiveInt(body.max_tokens) || DEFAULT_MAX_TOKENS,
-      temperature: body.temperature !== undefined ? Number(body.temperature) : 1,
+      temperature: body.temperature !== undefined ? Number(body.temperature) : DEFAULT_TEMPERATURE,
       reasoning_levels: body.reasoning_levels || [],
       reasoning_default: body.reasoning_default || "",
       supports_reasoning_effort: Boolean(body.supports_reasoning_effort),

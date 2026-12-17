@@ -355,6 +355,48 @@ func TestProvidersPluginDeletesModelWithSlashInName(t *testing.T) {
 	}
 }
 
+func TestProvidersPluginDefaultModelTemperature(t *testing.T) {
+	tmp := t.TempDir()
+	st, err := store.Open(store.Options{
+		DBPath:        filepath.Join(tmp, "cdx.db"),
+		MasterKeyPath: filepath.Join(tmp, "master.key"),
+	})
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	rtRouter := router.New()
+	mgr := NewManager(RuntimeDependencies{
+		Store:    st,
+		Bus:      bus.New(),
+		Router:   rtRouter,
+		Registry: NewRegistry(),
+		Logger:   logx.New(),
+	})
+	defer mgr.CloseAll()
+
+	pluginDir := filepath.Join("..", "..", "plugins", "providers")
+	if _, err := mgr.LoadPlugin(context.Background(), pluginDir); err != nil {
+		t.Fatalf("load providers plugin: %v", err)
+	}
+
+	w := httptest.NewRecorder()
+	rtRouter.ServeHTTP(w, httptest.NewRequest("POST", "/api/plugins/providers/models", strings.NewReader(`{"provider":"test","name":"model","remote":"model"}`)))
+	if w.Code != http.StatusOK {
+		t.Fatalf("add model failed: %d %s", w.Code, w.Body.String())
+	}
+	var rec struct {
+		Temperature float64 `json:"temperature"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &rec); err != nil {
+		t.Fatalf("decode add response: %v", err)
+	}
+	if rec.Temperature != 0.2 {
+		t.Fatalf("default temperature = %v, want 0.2", rec.Temperature)
+	}
+}
+
 func TestProvidersPluginStateResponsiveDuringCompletion(t *testing.T) {
 	tmp := t.TempDir()
 	st, err := store.Open(store.Options{

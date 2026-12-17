@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 const DEFAULT_CONTEXT = 128000;
 const DEFAULT_MAX_TOKENS = 4096;
+const DEFAULT_TEMPERATURE = 0.2;
 
 function fmtNum(value, t) {
   if (!value) return t("providers.NotSet");
@@ -336,7 +337,7 @@ function ModelRow({ model, api, reload, setModal }) {
           <div className="row-gap-md text-xs muted mt-2">
             <span>{t("providers.Context")}: {fmtNum(model.context_window, t)}</span>
             <span>{t("providers.MaxOutput")}: {fmtNum(model.max_tokens, t)}</span>
-            <span>{t("providers.Temperature")}: {model.temperature !== undefined ? model.temperature : 0.7}</span>
+            <span>{t("providers.Temperature")}: {model.temperature !== undefined ? model.temperature : DEFAULT_TEMPERATURE}</span>
           </div>
         </div>
         <div className="row-gap-xs">
@@ -481,7 +482,7 @@ function ModelModal({ api, provider, model, isFirst, onClose, onSaved }) {
     remote: model?.remote || "",
     context_window: String(model?.context_window || DEFAULT_CONTEXT),
     max_tokens: String(model?.max_tokens || DEFAULT_MAX_TOKENS),
-    temperature: model?.temperature !== undefined ? Number(model.temperature) : 1,
+    temperature: model?.temperature !== undefined ? Number(model.temperature) : DEFAULT_TEMPERATURE,
     reasoning_levels: (model?.reasoning_levels || []).join(","),
     reasoning_default: model?.reasoning_default || "",
     supports_reasoning_effort: Boolean(model?.supports_reasoning_effort),
@@ -725,7 +726,7 @@ function DiscoverModal({ api, provider, onClose, onSaved }) {
           remote: id,
           context_window: item.context_window,
           max_tokens: item.max_tokens,
-          temperature: 0.7
+          temperature: DEFAULT_TEMPERATURE
         });
       }
       api.toast(t("providers.Added", { count: selected.size }));
